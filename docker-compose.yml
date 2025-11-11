@@ -1,0 +1,24 @@
+version: '3.8'
+
+services:
+  document-loader-app:
+    build: .
+    container_name: document-loader-tester
+    ports:
+      - "8000:8000"
+    volumes:
+      # Test-Dateien mounten (hier kannst du deine PDFs ablegen)
+      - ./test_files:/app/test_files
+      # Uploads persistieren
+      - ./uploads:/app/uploads
+      # Hot-Reload für Entwicklung (optional, kann auskommentiert werden)
+      - ./app:/app/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/loaders"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

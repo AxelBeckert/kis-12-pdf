@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Loader Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        select, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .loader-selection {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .loader-checkbox {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .loader-checkbox:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .loader-checkbox input[type="checkbox"] {
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            width: 100%;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-card.error {
+            border-left-color: #e74c3c;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .loader-name {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .metric {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .quality-metrics {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .quality-metrics h4 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .quality-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        .quality-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .pages-preview {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .page-item {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+
+        .page-item:last-child {
+            border-bottom: none;
+        }
+
+        .page-header {
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 8px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .page-content {
+            color: #555;
+            line-height: 1.6;
+            font-family: monospace;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .page-metadata {
+            font-size: 0.9em;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .expand-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 4px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .expand-btn:hover {
+            background: #5568d3;
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #e74c3c;
+        }
+
+        .comparison-summary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .comparison-summary h3 {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Document Loader Tester</h1>
+        <p class="subtitle">Teste und vergleiche verschiedene LangChain Document Loader</p>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="fileSelect">PDF-Datei wählen:</label>
+                <select id="fileSelect">
+                    <option value="">-- Datei auswählen --</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="fileUpload">Oder eigene Datei hochladen:</label>
+                <input type="file" id="fileUpload" accept=".pdf">
+            </div>
+
+            <div class="control-group">
+                <label>Document Loader auswählen:</label>
+                <div class="loader-selection" id="loaderSelection">
+                    <!-- Wird dynamisch gefüllt -->
+                </div>
+            </div>
+
+            <button id="compareBtn" onclick="compareLoaders()">Loader vergleichen</button>
+        </div>
+
+        <div id="loadingIndicator" style="display: none;" class="loading">
+            <div class="spinner"></div>
+            <p>Dokumente werden geladen und analysiert...</p>
+        </div>
+
+        <div id="results" class="results"></div>
+    </div>
+
+    <script>
+        // Verfügbare Loader und Testdateien laden
+        async function init() {
+            try {
+                // Loader laden
+                const loadersResponse = await fetch('/api/loaders');
+                const loadersData = await loadersResponse.json();
+                const loaderSelection = document.getElementById('loaderSelection');
+
+                loadersData.loaders.forEach(loader => {
+                    const div = document.createElement('div');
+                    div.className = 'loader-checkbox';
+                    div.innerHTML = `
+                        <input type="checkbox" id="loader_${loader}" value="${loader}" checked>
+                        <label for="loader_${loader}" style="margin: 0; cursor: pointer;">${loader}</label>
+                    `;
+                    loaderSelection.appendChild(div);
+                });
+
+                // Testdateien laden
+                const filesResponse = await fetch('/api/test-files');
+                const filesData = await filesResponse.json();
+                const fileSelect = document.getElementById('fileSelect');
+
+                filesData.files.forEach(file => {
+                    const option = document.createElement('option');
+                    option.value = file;
+                    option.textContent = file;
+                    fileSelect.appendChild(option);
+                });
+
+            } catch (error) {
+                console.error('Fehler beim Initialisieren:', error);
+                alert('Fehler beim Laden der Konfiguration: ' + error.message);
+            }
+        }
+
+        // Datei-Upload
+        document.getElementById('fileUpload').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Upload fehlgeschlagen');
+                }
+
+                const data = await response.json();
+
+                // Füge hochgeladene Datei zur Auswahl hinzu
+                const fileSelect = document.getElementById('fileSelect');
+                const option = document.createElement('option');
+                option.value = data.filename;
+                option.textContent = data.filename + ' (hochgeladen)';
+                option.selected = true;
+                fileSelect.appendChild(option);
+
+                alert('Datei erfolgreich hochgeladen!');
+            } catch (error) {
+                alert('Fehler beim Hochladen: ' + error.message);
+            }
+        });
+
+        // Loader vergleichen
+        async function compareLoaders() {
+            const fileSelect = document.getElementById('fileSelect');
+            const filename = fileSelect.value;
+
+            if (!filename) {
+                alert('Bitte wähle eine Datei aus!');
+                return;
+            }
+
+            // Ausgewählte Loader ermitteln
+            const selectedLoaders = Array.from(document.querySelectorAll('.loader-checkbox input:checked'))
+                .map(cb => cb.value);
+
+            if (selectedLoaders.length === 0) {
+                alert('Bitte wähle mindestens einen Loader aus!');
+                return;
+            }
+
+            // UI aktualisieren
+            document.getElementById('loadingIndicator').style.display = 'block';
+            document.getElementById('results').innerHTML = '';
+            document.getElementById('compareBtn').disabled = true;
+
+            try {
+                const response = await fetch('/api/compare', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        filename: filename,
+                        loaders: selectedLoaders
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    let errorMessage = 'Fehler beim Vergleichen';
+
+                    if (error.detail) {
+                        if (typeof error.detail === 'string') {
+                            errorMessage = error.detail;
+                        } else if (Array.isArray(error.detail)) {
+                            errorMessage = error.detail.map(e => e.msg || JSON.stringify(e)).join('\n');
+                        } else {
+                            errorMessage = JSON.stringify(error.detail);
+                        }
+                    }
+
+                    throw new Error(errorMessage);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                alert('Fehler: ' + error.message);
+            } finally {
+                document.getElementById('loadingIndicator').style.display = 'none';
+                document.getElementById('compareBtn').disabled = false;
+            }
+        }
+
+        // Ergebnisse anzeigen
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+
+            // Zusammenfassung
+            const summary = document.createElement('div');
+            summary.className = 'comparison-summary';
+            summary.innerHTML = `
+                <h3>Vergleich für: ${data.file_name}</h3>
+                <p>Getestete Loader: ${data.results.length}</p>
+            `;
+            resultsDiv.appendChild(summary);
+
+            // Einzelne Ergebnisse
+            data.results.forEach(result => {
+                const card = document.createElement('div');
+                card.className = result.error ? 'result-card error' : 'result-card';
+
+                if (result.error) {
+                    card.innerHTML = `
+                        <div class="result-header">
+                            <div class="loader-name">${result.loader_name}</div>
+                        </div>
+                        <div class="error-message">
+                            <strong>Fehler:</strong> ${result.error}
+                        </div>
+                    `;
+                } else {
+                    let qualityHtml = '';
+                    if (result.quality_metrics) {
+                        qualityHtml = `
+                            <div class="quality-metrics">
+                                <h4>Qualitätsmetriken:</h4>
+                                <div class="quality-grid">
+                                    <div class="quality-item">
+                                        <span>Zeichen gesamt:</span>
+                                        <strong>${result.quality_metrics.total_characters.toLocaleString()}</strong>
+                                    </div>
+                                    <div class="quality-item">
+                                        <span>Wörter gesamt:</span>
+                                        <strong>${result.quality_metrics.total_words.toLocaleString()}</strong>
+                                    </div>
+                                    <div class="quality-item">
+                                        <span>Ø Zeichen/Seite:</span>
+                                        <strong>${result.quality_metrics.avg_chars_per_page.toLocaleString()}</strong>
+                                    </div>
+                                    <div class="quality-item">
+                                        <span>Ø Wörter/Seite:</span>
+                                        <strong>${result.quality_metrics.avg_words_per_page.toLocaleString()}</strong>
+                                    </div>
+                                    <div class="quality-item">
+                                        <span>Leere Seiten:</span>
+                                        <strong>${result.quality_metrics.empty_pages} (${result.quality_metrics.empty_pages_percentage}%)</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    let pagesHtml = '';
+                    if (result.documents && result.documents.length > 0) {
+                        pagesHtml = '<div class="pages-preview"><h4>Seiten-Vorschau (erste 500 Zeichen pro Seite):</h4>';
+                        result.documents.slice(0, 5).forEach((doc, idx) => {
+                            pagesHtml += `
+                                <div class="page-item">
+                                    <div class="page-header">
+                                        Seite ${doc.metadata.page || idx}
+                                        <button class="expand-btn" onclick="loadFullPage('${data.file_name}', '${result.loader_name}', ${idx})">
+                                            Vollständig laden
+                                        </button>
+                                    </div>
+                                    <div class="page-content" id="page_${result.loader_name}_${idx}">${doc.page_content}</div>
+                                    <div class="page-metadata">
+                                        Gesamtlänge: ${doc.page_content_full_length.toLocaleString()} Zeichen |
+                                        Metadaten: ${JSON.stringify(doc.metadata)}
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        if (result.documents.length > 5) {
+                            pagesHtml += `<p style="text-align: center; color: #666; margin-top: 15px;">... und ${result.documents.length - 5} weitere Seiten</p>`;
+                        }
+                        pagesHtml += '</div>';
+                    }
+
+                    card.innerHTML = `
+                        <div class="result-header">
+                            <div class="loader-name">${result.loader_name}</div>
+                        </div>
+                        <div class="metrics">
+                            <div class="metric">
+                                <div class="metric-label">Seiten</div>
+                                <div class="metric-value">${result.num_documents}</div>
+                            </div>
+                            <div class="metric">
+                                <div class="metric-label">Verarbeitungszeit</div>
+                                <div class="metric-value">${result.processing_time}s</div>
+                            </div>
+                        </div>
+                        ${qualityHtml}
+                        ${pagesHtml}
+                    `;
+                }
+
+                resultsDiv.appendChild(card);
+            });
+        }
+
+        // Vollständige Seite laden
+        async function loadFullPage(filename, loaderName, pageNum) {
+            try {
+                const response = await fetch(`/api/document/${filename}/loader/${loaderName}/page/${pageNum}`);
+                if (!response.ok) throw new Error('Fehler beim Laden der Seite');
+
+                const data = await response.json();
+                const contentDiv = document.getElementById(`page_${loaderName}_${pageNum}`);
+                contentDiv.textContent = data.content;
+                contentDiv.style.maxHeight = 'none';
+            } catch (error) {
+                alert('Fehler beim Laden: ' + error.message);
+            }
+        }
+
+        // Init beim Laden
+        init();
+    </script>
+</body>
+</html>
